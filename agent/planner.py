@@ -43,6 +43,11 @@ def planner(state, tools):
     as a string with no other text or comments
     3. NEVER output "TOOL:none" or invent tool names. If no valid tool is available, respond with: FINISH
     4. Do not include any other text or comments in your response
+    5. If the user request is a simple question that can be answered directly using conversation memory, standard knowledge, or if tasks list in empty/NONE, response ONLY with: FINISH
+    6. Do not repeat the same task or tool in consecutive responses.
+    7. If all tasks are completed, response ONLY with: FINISH
+    8. If an action is failed, reconsider the plan and select a new action.
+
     """
     messages = [
         {"role": "system", "content": system_prompt},

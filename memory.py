@@ -79,5 +79,18 @@ def search_semantic_memories(query, top_k=3, threshold=0.5):
     results = results[:top_k]
     return results
 
+
+def save_semantic_memory(fact):
+    """Save the semantic memory to the database"""
+    embedding = create_embedding(fact)
+    connection = create_database()
+    cursor = connection.cursor()
+    cursor.execute('''
+        INSERT INTO semantic_memories (user_message, assistant_message, embedding) VALUES (?, ?, ?)
+    ''', (fact,"", json.dumps(embedding)))
+    connection.commit()
+    connection.close()
+
+    
 def main():
     pass
