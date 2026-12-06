@@ -7,12 +7,17 @@ def create_state(user_request, max_steps=5):
         "current_step": 0,
         "results": [],
         "max_steps": max_steps,
+        "memories": [], #List of memories retrieved from the memory engine
         "actions": [],
         "observations": [],
         "isFinished": False,
         "final_answer": ""
     }
 
+def add_memory(state, memory):
+    """Add a memory to the state."""
+    state["memories"].append(memory)
+    
 def add_task(state, task):
     """Add a task to the state."""
     state["tasks"].append({

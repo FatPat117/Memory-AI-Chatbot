@@ -35,9 +35,10 @@ def format_answer(state):
     User Request: {state["user_request"]}
     Actions performed: {state["actions"]}
     Observations: {state["observations"]}
+    Relevant Previous Memories: {state["memories"]}
     Tasks: {state["tasks"]}
     Answer the user naturally and in a way that is easy to understand.
-
+    Use the relevant previous memories to answer the user's request.
     Do not mention the tools or the actions performed in your answer.
     Do not mention the observations in your answer.
     Do not mention the user request in your answer.

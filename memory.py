@@ -32,8 +32,6 @@ def create_database():
     ''')
 
     connection.commit()
-    connection.close()
-
     return connection
 
 
@@ -72,13 +70,14 @@ def search_semantic_memories(query, top_k=3, threshold=0.5):
     memories = cursor.fetchall()
     connection.close()
     results = []
-    for memory in memories:
-        memory_embedding = json.loads(memory[2])
+    for (user_message, assistant_message, embedding) in memories:
+        memory_embedding = json.loads(embedding)
         similarity = cosine_similarity(query_embedding, memory_embedding)
         if similarity > threshold:
-            results.append((memory[0], memory[1], similarity))
-    results.sort(key=lambda x: x[2], reverse=True)
+            results.append({"user_message": user_message, "assistant_message": assistant_message, "score": similarity})
+    results.sort(key=lambda x: x["score"], reverse=True)
     results = results[:top_k]
     return results
 
 def main():
+    pass

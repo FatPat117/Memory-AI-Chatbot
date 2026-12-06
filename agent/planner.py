@@ -31,6 +31,7 @@ def planner(state, tools):
     Completed Actions: {state["actions"]}
     Previous Observations: {state["observations"]}
     Intermediate Results: {state["results"]}
+    Relevant Previous Memories: {state["memories"]}
     Available Tools:
     {tool_descriptions}
     Rules:
@@ -38,7 +39,7 @@ def planner(state, tools):
     2. Select the best available tool to complete the task.
     3. Do not select a task where the status is "completed"
     4. Never repeat an action that has already been completed
-    5. Use the observations to decide what is still required to complete the user's request
+    5. Use the observations and memories to decide what is still required to complete the user's request
     6. If an action is failed, reconsider the plan and select a new action.
     7. If all tasks are completed, return "FINISH"
     8. Return exactly: 

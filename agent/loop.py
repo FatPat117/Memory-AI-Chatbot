@@ -10,15 +10,24 @@ from agent.state import (
     complete_task,
     get_pending_tasks,
     get_completed_tasks,
+    add_memory,
 )
 
 from task_planner import decompose_task
+from memory import search_semantic_memories
 
 async def run_agent_loop(user_request, planner, execute_action, format_answer, tools,client):
     """Run the agent loop."""
 
+
+
     #Step 1 Create the initial state
     state = create_state(user_request)
+
+    # Step 1.2 Retrieve the memories from the memory engine
+    memories = search_semantic_memories(user_request, top_k=3, threshold=0.6)
+    for memory in memories:
+        add_memory(state, memory)
 
     #Step 2 Decompose the user request into tasks
     tasks = decompose_task(user_request)
