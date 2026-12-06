@@ -22,7 +22,7 @@ from agent.planner import planner
 from agent.executor import execute_action
 from agent.loop import run_agent_loop
 from agent.answer import format_answer
-
+from memory import create_database
 load_dotenv()
 
 #Create a client communicate with Ollama API
@@ -58,4 +58,5 @@ async def main():
     await disconnect_from_mcp_server(mcp_client)
 
 if __name__ == "__main__":
+    create_database()
     asyncio.run(main())

@@ -16,14 +16,13 @@ def decompose_task(user_request):
     prompt = f"""
 You are an AI task planner. Break the user's request into smaller tasks.
 
-Rules:
-1. Create only the tasks necessary to complete the request.
-2. Put the tasks in the correct execution order.
-3. Each task should be a short action.
-4. Return one task per line.
-5. Do not number the tasks.
-6. Do not explain anything.
-
+CRITICAL RULES:
+Return NO tasks (or "NONE") if the user request belongs to any of the following categories:
+1. Greeting or casual conversation (e.g., "Hello", "Hi", "How are you?", "Goodbye", etc.)
+2. Introductions or personal introductions (e.g., "My name is John Doe", "I'm from New York", etc.)
+3. Memory questions about past interactions (e.g., "What did we talk about last time?", "What did you tell me about your family?", etc.)
+4. General klnowledge/Q&A questions that can be answered directly using conversation memory, standard knowledge, or if tasks list in empty/NONE, response ONLY with: FINISH
+5. If the user request is a simple question that can be answered directly using conversation memory, standard knowledge, or if tasks list in empty/NONE, response ONLY with: FINISH
 User Request:
 {user_request}
 """

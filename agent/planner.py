@@ -35,18 +35,14 @@ def planner(state, tools):
     Available Tools:
     {tool_descriptions}
     Rules:
-    1. Choose only ONE next action that is the task where the status is "pending"
-    2. Select the best available tool to complete the task.
-    3. Do not select a task where the status is "completed"
-    4. Never repeat an action that has already been completed
-    5. Use the observations and memories to decide what is still required to complete the user's request
-    6. If an action is failed, reconsider the plan and select a new action.
-    7. If all tasks are completed, return "FINISH"
-    8. Return exactly: 
+    1. IF the request can be answered directly using conversation memory, standard knowledge, or if tasks list in empty/NONE, response ONLY with: FINISH
+    2. IF a tool is required to complete the  pending task, select the best available tool to complete the task and respond strictly in this format:
     TASK: <task_name>
     TOOL: <tool_name>
-    as a string
-    9. Do not include any other text or comments in your response
+    exact tool name from the available tools list
+    as a string with no other text or comments
+    3. NEVER output "TOOL:none" or invent tool names. If no valid tool is available, respond with: FINISH
+    4. Do not include any other text or comments in your response
     """
     messages = [
         {"role": "system", "content": system_prompt},

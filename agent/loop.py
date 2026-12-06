@@ -14,7 +14,7 @@ from agent.state import (
 )
 
 from task_planner import decompose_task
-from memory import search_semantic_memories
+from memory import search_semantic_memories, save_memory
 
 async def run_agent_loop(user_request, planner, execute_action, format_answer, tools,client):
     """Run the agent loop."""
@@ -39,6 +39,7 @@ async def run_agent_loop(user_request, planner, execute_action, format_answer, t
         decision = planner(state,tools)
         if decision.strip() == "FINISH":
             answer = format_answer(state)
+            save_memory(user_request, answer)
             finish(state,answer)
             break
         else:
