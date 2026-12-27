@@ -1,3 +1,4 @@
+from model_options import completion_options
 from openai import OpenAI
 from dotenv import load_dotenv
 from planner import choose_tools as choose_tool
@@ -10,6 +11,7 @@ from tools import (
     generate_password,
 )
 from rag import context_message
+from tool_manager import parse_dice, parse_password_length
 import json
 import os
 
@@ -101,6 +103,15 @@ print("=" * 56)
 
 active_document = None
 
+
+def document_path(filename):
+    root = os.path.dirname(__file__)
+    path = os.path.join(root, "data", filename)
+    if os.path.isfile(path):
+        return path
+    return os.path.join(root, "knowledge", filename)
+
+
 # These are the planner tools. File commands and knowledge lookup stay separate.
 TOOL_FUNCTIONS = {
     "get_current_date": get_current_date,
@@ -114,16 +125,28 @@ def message_from_tools(user_input):
     """Run the tools the planner chooses and turn their results into a reply instruction."""
     raw_choice = choose_tool(user_input)
     try:
-        chosen_tools = json.loads(raw_choice).get("tools", [])
+        choice = json.loads(raw_choice)
+        chosen_tools = choice.get("tools", []) if isinstance(choice, dict) else []
+        if not isinstance(chosen_tools, list):
+            chosen_tools = []
     except json.JSONDecodeError:
         chosen_tools = []
 
     tool_results = []
     for name in chosen_tools:
+        if not isinstance(name, str):
+            continue
         function = TOOL_FUNCTIONS.get(name)
         if function is None:
             continue
-        tool_results.append(f"{name}: {function()}")
+        text = user_input.lower()
+        if name == "roll_dice":
+            result = function(*parse_dice(text))
+        elif name == "generate_password":
+            result = function(parse_password_length(text))
+        else:
+            result = function()
+        tool_results.append(f"{name}: {result}")
 
     if not tool_results:
         return None
@@ -137,7 +160,9 @@ def message_from_tools(user_input):
     )
 
 while True:
-    user_input = input("You: ")
+    user_input = input("You: ").strip()
+    if not user_input:
+        continue
     if user_input.lower() in ["exit", "quit", "bye"]:
         print("=" * 40)
         print("Thank you for using the AI Assistant! See you next time!".center(40))
@@ -147,10 +172,10 @@ while True:
     text = user_input.lower()
     message_for_ai = user_input
 
-    # "ask project.txt" chooses the document. The next messages are questions about it.
+    # "ask python.txt" chooses the document. The next messages are questions about it.
     if text.startswith("ask "):
         filename = os.path.basename(user_input.split(maxsplit=1)[1].strip())
-        file_path = os.path.join(os.path.dirname(__file__), "data", filename)
+        file_path = document_path(filename)
         if not os.path.isfile(file_path):
             print(f"File not found: {filename}")
             continue
@@ -168,7 +193,10 @@ while True:
 
     if instruction:
         filename = os.path.basename(user_input.split(maxsplit=1)[1].strip())
-        file_path = os.path.join(os.path.dirname(__file__), "data", filename)
+        file_path = document_path(filename)
+        if not os.path.isfile(file_path):
+            print(f"File not found: {filename}")
+            continue
         file_contents = read_text_file(file_path)
         message_for_ai = f"{instruction}\n\nDocument:\n{file_contents}"
     else:
@@ -192,16 +220,17 @@ while True:
                 print(f"Retrieved: {filename}")
 
     #Add the user's message to the messages list
-    messages.append({"role": "user", "content": message_for_ai})
+    request = messages + [{"role": "user", "content": message_for_ai}]
 
     #Send the messages to the AI model
     response = client.chat.completions.create(
-        model=os.getenv("MODEL"),
-        messages=messages
+        **completion_options(),
+        messages=request
     )
 
     ai_reply = response.choices[0].message.content
     #Add the AI's response to the messages list
+    messages.append({"role": "user", "content": user_input})
     messages.append({"role": "assistant", "content": ai_reply})
 
     #Print the AI's response

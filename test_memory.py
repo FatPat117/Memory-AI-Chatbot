@@ -93,6 +93,13 @@ class MemoryTests(unittest.TestCase):
         )
         self.assertGreaterEqual(results[0]["score"], results[1]["score"])
 
+    def test_fact_and_conversation_share_the_search_index(self):
+        memory.save_memory("SQL", "SQL")
+        memory.save_semantic_memory("Learning Python")
+        results = memory.search_semantic_memories("python")
+        self.assertEqual([r["user_message"] for r in results], ["Learning Python"])
+        self.assertEqual(len(memory.search_semantic_memories("python sql")), 2)
+
     def test_search_returns_empty_when_nothing_passes_threshold(self):
         memory.save_memory("What is the weather?", "It is sunny.")
         results = memory.search_semantic_memories("python tutorial", threshold=0.9)

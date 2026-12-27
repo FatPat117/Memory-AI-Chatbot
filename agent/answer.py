@@ -1,3 +1,4 @@
+from model_options import completion_options
 import sys
 from pathlib import Path
 
@@ -39,16 +40,9 @@ def format_answer(state):
     Tasks: {state["tasks"]}
     Answer the user naturally and in a way that is easy to understand.
     Use the relevant previous memories to answer the user's request.
-    Do not mention the tools or the actions performed in your answer.
-    Do not mention the observations in your answer.
-    Do not mention the user request in your answer.
-    Do not mention the completed actions in your answer.
-    Do not mention the observations in your answer.
-    Do not mention the user request in your answer.
-    Do not mention the completed actions in your answer.
-    Do not mention the observations in your answer.
-    Do not mention the user request in your answer.
+    Only claim a tool result if supported by observations.
+    Explain any missing results without exposing internal actions.
     """
 
-    response = client.chat.completions.create(model=os.getenv("MODEL"), messages=[{"role": "user", "content": prompt}])
-    return response.choices[0].message.content.strip()
+    response = client.chat.completions.create(**completion_options(), messages=[{"role": "user", "content": prompt}])
+    return response.choices[0].message.content.rsplit("</think>", 1)[-1].strip()

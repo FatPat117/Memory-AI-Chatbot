@@ -1,6 +1,7 @@
 from datetime import datetime
 from fastmcp import FastMCP
 import random
+import secrets
 import string
 
 
@@ -22,15 +23,20 @@ def get_current_time() -> dict:
     }
 
 @mcp.tool
-def roll_dice() -> int:
-    """Roll a dice and return the result"""
-    return random.randint(1, 6)
+def roll_dice(count: int = 1, sides: int = 6) -> int | list[int]:
+    """Roll count dice with the given number of sides, e.g. 3d20."""
+    if not 1 <= count <= 20 or not 2 <= sides <= 100:
+        raise ValueError("Expected 1-20 dice with 2-100 sides")
+    rolls = [random.randint(1, sides) for _ in range(count)]
+    return rolls[0] if count == 1 else rolls
 
 @mcp.tool
 def generate_password(length: int = 12) -> str:
     """Generate a random password"""
+    if not 4 <= length <= 64:
+        raise ValueError("Expected a length between 4 and 64")
     alphabet = string.ascii_letters + string.digits
-    return "".join(random.choices(alphabet, k=length))
+    return "".join(secrets.choice(alphabet) for _ in range(length))
 
 @mcp.tool
 def get_current_weather() -> dict:

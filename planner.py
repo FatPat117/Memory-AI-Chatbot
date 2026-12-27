@@ -1,3 +1,4 @@
+from model_options import completion_options
 from openai import OpenAI
 from dotenv import load_dotenv
 from tool_manager import run_selected_tools
@@ -45,11 +46,11 @@ Tools you can use:
 Reply with JSON only, using this shape: {"tools": ["get_current_date"]}.
 List the tool names in the order they should run. If no tool is needed, reply with {"tools": []}."""
     response = client.chat.completions.create(
-        model=os.getenv("MODEL"),
+        **completion_options(),
         messages=[{"role": "system", "content": planner_prompt}, {"role": "user", "content": user_request}],
         response_format={"type": "json_object"},
     )
 
-    return response.choices[0].message.content.strip()
+    return response.choices[0].message.content.rsplit("</think>", 1)[-1].strip()
     
         

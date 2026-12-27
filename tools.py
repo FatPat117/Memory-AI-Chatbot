@@ -1,8 +1,11 @@
+from model_options import completion_options
 from datetime import datetime
 import random
 import secrets
 import string
 import os
+import json
+from mcp.types import Tool
 from dotenv import load_dotenv
 
 from openai import OpenAI
@@ -52,11 +55,11 @@ def build_tool_descriptions(tools: list[Tool]) -> str:
     descriptions = ""
 
     for tool in tools:
-        descriptions += f"Tool: {tool.name}\n Description: {tool.description}\n"
+        descriptions += f"Tool: {tool.name}\n Description: {tool.description}\nInputs: {tool.input_schema}\n"
 
     return descriptions
 
-async def planner(user_request: str, tool_descriptions: str) -> str:
+async def planner(user_request: str, tool_descriptions: str) -> dict:
     """Planner chooses a tool to use based on the user request and the tool descriptions."""
     prompt = f"""
     You are a AI Agent planner that chooses a tool to use based on the user request and the tool descriptions.
@@ -64,21 +67,24 @@ async def planner(user_request: str, tool_descriptions: str) -> str:
     Tool Descriptions: {tool_descriptions}
     Instructions:
     - Choose the tool to use.
-    - Return the tool name only as a string.
-    - If no tool is suitable, return "no_tool".
-    - Do not explain your reasoning, just return the tool name.
+    - Return JSON only: {{"tool":"tool_name","arguments":{{}}}}. Include requested tool inputs.
+    - If no tool is suitable, set the tool field to "no_tool".
+    - For no_tool use an empty arguments object.
     """
 
     response = client.chat.completions.create(
-        model=os.getenv("MODEL"),
+        **completion_options(),
+        response_format={"type": "json_object"},
         messages=[
             {"role": "system", "content": prompt},
         ],
     )
-    choice = (response.choices[0].message.content or "no_tool").strip()
-    # Qwen may add extra lines. The tool name is the last non-empty line.
-    lines = [line.strip().strip("`\"'") for line in choice.splitlines() if line.strip()]
-    return lines[-1] if lines else "no_tool"
+    action = json.loads(response.choices[0].message.content.rsplit("</think>", 1)[-1])
+    if (not isinstance(action, dict) or not isinstance(action.get("tool"), str)
+            or not isinstance(action.get("arguments"), dict)):
+        raise ValueError("Expected a tool and arguments")
+    return action
+
 
 async def generate_response(user_request: str, tool_result: str) -> str:
     """Generate a response to the user request based on the tool result."""
@@ -93,9 +99,9 @@ async def generate_response(user_request: str, tool_result: str) -> str:
     """
 
     response = client.chat.completions.create(
-        model=os.getenv("MODEL"),
+        **completion_options(),
         messages=[
             {"role": "system", "content": prompt},
         ],
     )
-    return response.choices[0].message.content
+    return response.choices[0].message.content.rsplit("</think>", 1)[-1].strip()

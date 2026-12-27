@@ -1,3 +1,4 @@
+from model_options import completion_options
 import os
 from openai import OpenAI
 from dotenv import load_dotenv
@@ -35,5 +36,8 @@ def extract_memory(user_message, assistant_message):
     - casual conversations or small talk
     
     """
-    response = client.chat.completions.create(model=os.getenv("MODEL"), messages=[{"role": "user", "content": prompt}])
+    response = client.chat.completions.create(**completion_options(), messages=[
+        {"role": "system", "content": "Return only one useful long-term fact or NONE."},
+        {"role": "user", "content": prompt},
+    ])
     return response.choices[0].message.content.strip()

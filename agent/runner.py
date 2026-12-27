@@ -37,26 +37,17 @@ async def main():
     server = os.getenv("MCP_SERVER_URL")
     mcp_client = await connect(server) if server else await connect()
 
-    #Step 2 Discover the tools available on the MCP server
-    tools = await discover_tools(mcp_client)
-    
-    print()
-    print("Tools available: ", tools)
-    print()
+    try:
+        tools = await discover_tools(mcp_client)
+        user_request = input("Enter your request: ")
+        state = await run_agent_loop(
+            user_request, planner, execute_action, format_answer, tools, mcp_client
+        )
+        print("Final Answer: ", state["final_answer"])
+    finally:
+        await disconnect_from_mcp_server(mcp_client)
 
-    user_request = input("Enter your request: ")
-
-
-    #Step 3 Run the agent loop
-    state = await run_agent_loop(user_request, planner, execute_action, format_answer, tools, mcp_client)
-
-    print()
-    print("Final Answer: ", state["final_answer"])
-    print()
-
-    #Step 4 Disconnect from the MCP server
-    await disconnect_from_mcp_server(mcp_client)
 
 if __name__ == "__main__":
-    create_database()
+    create_database().close()
     asyncio.run(main())

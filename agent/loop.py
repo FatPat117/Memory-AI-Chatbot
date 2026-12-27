@@ -7,19 +7,16 @@ from agent.state import (
     finish,
     add_task,
     add_result,
-    complete_task,
-    get_pending_tasks,
-    get_completed_tasks,
     add_memory,
 )
 
-from task_planner import decompose_task
-from memory import search_semantic_memories, save_memory , save_semantic_memory
-from memory_extractor import extract_memory
-async def run_agent_loop(user_request, planner, execute_action, format_answer, tools,client):
+from agent.task_planner import decompose_task
+from memory import search_semantic_memories, save_memory, save_semantic_memory
+from agent.memory_extractor import extract_memory
+
+
+async def run_agent_loop(user_request, planner, execute_action, format_answer, tools, client):
     """Run the agent loop."""
-
-
 
     #Step 1 Create the initial state
     state = create_state(user_request)
@@ -34,53 +31,40 @@ async def run_agent_loop(user_request, planner, execute_action, format_answer, t
     for task in tasks:
         add_task(state, task)
 
+    names = {tool.name for tool in tools}
     while can_continue(state):
-        #Step 3 Generate the next action
-        decision = planner(state,tools)
-        if decision.strip() == "FINISH":
-            answer = format_answer(state)
-            save_memory(user_request, answer)
-            fact = extract_memory(user_request, answer)
-            if fact != "NONE":
-                save_semantic_memory(fact)
-            finish(state,answer)
+        action = planner(state, tools)
+        if isinstance(action, dict) and action.get("tool") == "FINISH":
             break
-        else:
-            task,tool = parse_decision(decision)
-            if not task or not tool:
-                add_result(state, "Error: Invalid decision")
-                next_step(state)
-                continue
-            
-            state["current_task"] = task
-
-            #Step 3 Execute the action
-            observation = await execute_action(tool, state, client)
-            add_action(state, tool)
-            record_observation(state, tool, observation)
-            #Step 4 Add the result to the state
-            add_result(state, observation)
-
-            #Step 5 Mark the task as completed
-            if not observation.lower().startswith("error"):
-                complete_task(state, task)
-            else:
-                add_result(state, "Error: " + observation)
+        if (not isinstance(action, dict)
+                or not isinstance(action.get("tool"), str)
+                or action["tool"] not in names
+                or not isinstance(action.get("arguments"), dict)):
+            record_observation(state, "invalid", "Error: invalid tool or arguments")
             next_step(state)
+            continue
 
+        task_id = action.get("task_id")
+        if (type(task_id) is not int or not 0 <= task_id < len(state["tasks"])
+                or state["tasks"][task_id]["status"] != "pending"):
+            add_result(state, "Error: expected the index of a pending task")
+            next_step(state)
+            continue
+        task = state["tasks"][task_id]
+        state["current_task"] = task["task"]
 
+        observation = await execute_action(action, state, client)
+        add_action(state, action)
+        record_observation(state, action, observation)
+        add_result(state, observation)
+        if not observation.lower().startswith("error"):
+            task["status"] = "completed"
+        next_step(state)
+
+    answer = format_answer(state)
+    finish(state, answer)
+    save_memory(user_request, answer)
+    fact = extract_memory(user_request, answer).rsplit("</think>", 1)[-1].strip()
+    if fact and fact.upper() != "NONE":
+        save_semantic_memory(fact)
     return state
-
-
-
-def parse_decision(decision):
-    """Parse the decision."""
-    task = None
-    tool = None
-
-    for line in decision.splitlines():
-        if line.strip().lower().startswith("task:"):
-            task = line.split(":", 1)[1].strip()
-        elif line.strip().lower().startswith("tool:"):
-            tool = line.split(":", 1)[1].strip()
-    return (task.strip() if task else None), (tool.strip() if tool else None)

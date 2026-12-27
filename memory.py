@@ -31,6 +31,15 @@ def create_database():
         )
     ''')
 
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS semantic_memories (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            user_message TEXT NOT NULL,
+            assistant_message TEXT NOT NULL,
+            embedding TEXT NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    ''')
     connection.commit()
     return connection
 
@@ -45,7 +54,8 @@ def create_embedding(text):
 
 def cosine_similarity(embedding1, embedding2):
     """Calculate the cosine similarity between two embeddings"""
-    return np.dot(embedding1, embedding2) / (np.linalg.norm(embedding1) * np.linalg.norm(embedding2))
+    norm = np.linalg.norm(embedding1) * np.linalg.norm(embedding2)
+    return float(np.dot(embedding1, embedding2) / norm) if norm else 0.0
 
 def save_memory(user_message, assistant_message):
     """Save the memory to the database"""
@@ -66,12 +76,17 @@ def search_semantic_memories(query, top_k=3, threshold=0.5):
     cursor = connection.cursor()
     cursor.execute('''
         SELECT user_message, assistant_message, embedding FROM memories WHERE embedding IS NOT NULL
+        UNION ALL
+        SELECT user_message, assistant_message, embedding
+        FROM semantic_memories WHERE embedding IS NOT NULL
     ''')
     memories = cursor.fetchall()
     connection.close()
     results = []
     for (user_message, assistant_message, embedding) in memories:
         memory_embedding = json.loads(embedding)
+        if len(memory_embedding) != len(query_embedding):
+            continue
         similarity = cosine_similarity(query_embedding, memory_embedding)
         if similarity > threshold:
             results.append({"user_message": user_message, "assistant_message": assistant_message, "score": similarity})
